@@ -21,6 +21,7 @@ import { MosaicStageHandle } from './src/components/MosaicStage.types';
 import { ControlPanel } from './src/components/ControlPanel';
 import { StudioSlider } from './src/components/StudioSlider';
 import { DropZone } from './src/components/DropZone';
+import { SplashScreen } from './src/components/SplashScreen';
 
 function StudioApp() {
   const { width } = useWindowDimensions();
@@ -49,7 +50,8 @@ function StudioApp() {
   const [pixels, setPixels] = useState<PixelBuffer>(initialPixels);
   const [originalUri, setOriginalUri] = useState<string | null>(initialSampleUrl);
 
-  const [isPlaying, setIsPlaying] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [scrubProgress, setScrubProgress] = useState<number | null>(null);
   const [replayToken, setReplayToken] = useState(1);
@@ -184,6 +186,14 @@ function StudioApp() {
     setIsPlaying(false);
   }, []);
 
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false);
+    setScrubProgress(null);
+    setProgress(0);
+    setIsPlaying(true);
+    setReplayToken((t) => t + 1);
+  }, []);
+
   const handleExport = useCallback(() => {
     const ok = stageRef.current?.exportImage();
     if (ok) showToast('Saved high-res PNG artwork!');
@@ -191,163 +201,168 @@ function StudioApp() {
   }, [showToast]);
 
   return (
-    <DropZone onFileDropped={handleLoadImageUri}>
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar style="light" />
+    <View style={styles.root}>
+      <DropZone onFileDropped={handleLoadImageUri}>
+        <SafeAreaView style={styles.safeArea}>
+          <StatusBar style="light" />
 
-        {/* Top Studio Bar */}
-        <View style={styles.header}>
-          <View style={styles.brand}>
-            <View style={styles.logoMark}>
-              <Text style={styles.logoGlyph}>A</Text>
-              <View style={styles.logoDot} />
-            </View>
-            <View>
-              <Text style={styles.brandTitle}>ChromaText</Text>
-              <Text style={styles.brandSub}>Animated Text & Color Image Builder</Text>
-            </View>
-          </View>
+          {/* Top Studio Bar */}
+          <View style={styles.header}>
+            <View style={styles.brand}>
+              <View style={styles.logoMark}>
+                <Text style={styles.logoGlyph}>A</Text>
+                <View style={styles.logoDot} />
+              </View>
+              <View>
+                <Text style={styles.brandTitle}>ChromaText</Text>
+                <Text style={styles.brandSub}>Animated Text & Image For your loved once..</Text>
+                <Text style={styles.brandSub}>Forever my Yeobo</Text>
 
-          <View style={styles.headerRight}>
-            <View style={styles.statusPill}>
-              <View style={styles.statusDot} />
-              <Text style={styles.statusText} numberOfLines={1}>
-                {source.label}
-              </Text>
+              </View>
             </View>
 
-            <Pressable
-              style={({ pressed }) => [styles.topUploadBtn, pressed && { opacity: 0.85 }]}
-              onPress={handleUploadPress}
-            >
-              <Ionicons name="cloud-upload-outline" size={16} color="#FFFFFF" />
-              <Text style={styles.topUploadText}>Upload</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Main Workspace */}
-        <View style={[styles.workspace, !isWide && styles.workspaceStacked]}>
-          {/* Canvas & Playback Column */}
-          <View style={[styles.stageCol, !isWide && styles.stageColStacked]}>
-            <View style={styles.stageCard}>
-              <MosaicStage
-                ref={stageRef}
-                mosaic={mosaic}
-                settings={settings}
-                originalUri={originalUri}
-                isPlaying={isPlaying}
-                scrubProgress={scrubProgress}
-                onProgressChange={setProgress}
-                onComplete={handleComplete}
-                replayToken={replayToken}
-              />
-
-              {/* Subtle floating toast feedback */}
-              {toast && (
-                <View style={styles.toast} pointerEvents="none">
-                  <Ionicons name="sparkles" size={13} color={THEME.accentCyan} />
-                  <Text style={styles.toastText}>{toast}</Text>
-                </View>
-              )}
-
-              {/* Subtle hint when animation completes on web */}
-              {Platform.OS === 'web' && progress >= 0.99 && settings.interactive && (
-                <View style={styles.canvasHint} pointerEvents="none">
-                  <Text style={styles.canvasHintText}>
-                    Move cursor over art to scatter letters
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Playback & Timeline Scrubber Bar */}
-            <View style={styles.playbackBar}>
-              <Pressable
-                style={({ pressed }) => [styles.iconBtnPrimary, pressed && { opacity: 0.85 }]}
-                onPress={handleTogglePlay}
-              >
-                <Ionicons
-                  name={isPlaying ? 'pause' : progress >= 0.99 ? 'refresh' : 'play'}
-                  size={17}
-                  color="#FFFFFF"
-                />
-              </Pressable>
-
-              <Pressable
-                style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.8 }]}
-                onPress={triggerReplay}
-              >
-                <Ionicons name="play-skip-back" size={15} color={THEME.textSecondary} />
-              </Pressable>
-
-              <View style={styles.scrubberWrap}>
-                <StudioSlider
-                  value={scrubProgress ?? progress}
-                  min={0}
-                  max={1}
-                  accentColor={THEME.accentCyan}
-                  onChange={(v) => {
-                    setIsPlaying(false);
-                    setScrubProgress(v);
-                    setProgress(v);
-                  }}
-                  onComplete={(v) => {
-                    setProgress(v);
-                  }}
-                />
+            <View style={styles.headerRight}>
+              <View style={styles.statusPill}>
+                <View style={styles.statusDot} />
+                <Text style={styles.statusText} numberOfLines={1}>
+                  {source.label}
+                </Text>
               </View>
 
-              <Text style={styles.pctText}>{Math.round((scrubProgress ?? progress) * 100)}%</Text>
-
               <Pressable
-                style={[
-                  styles.compareBtn,
-                  settings.revealOriginal > 0.5 && styles.compareBtnActive,
-                ]}
-                onPress={() =>
-                  handleChangeSettings(
-                    { revealOriginal: settings.revealOriginal > 0.5 ? 0 : 0.88 },
-                    false
-                  )
-                }
+                style={({ pressed }) => [styles.topUploadBtn, pressed && { opacity: 0.85 }]}
+                onPress={handleUploadPress}
               >
-                <Ionicons
-                  name={settings.revealOriginal > 0.5 ? 'eye' : 'eye-outline'}
-                  size={14}
-                  color={settings.revealOriginal > 0.5 ? THEME.accentCyan : THEME.textSecondary}
-                />
-                {isWide && (
-                  <Text
-                    style={[
-                      styles.compareText,
-                      settings.revealOriginal > 0.5 && { color: THEME.accentCyan },
-                    ]}
-                  >
-                    Original
-                  </Text>
-                )}
+                <Ionicons name="cloud-upload-outline" size={16} color="#FFFFFF" />
+                <Text style={styles.topUploadText}>Upload</Text>
               </Pressable>
             </View>
           </View>
 
-          {/* Studio Inspector Panel */}
-          <View style={[styles.panel, !isWide && styles.panelStacked]}>
-            <ControlPanel
-              settings={settings}
-              activeSampleId={source.isSample ? source.sampleId : undefined}
-              isUploading={isUploading}
-              onUploadPress={handleUploadPress}
-              onSelectSample={handleSelectSample}
-              onChangeSettings={handleChangeSettings}
-              onExport={Platform.OS === 'web' ? handleExport : undefined}
-              cellCount={mosaic.cells.length}
-              compact={!isWide}
-            />
+          {/* Main Workspace */}
+          <View style={[styles.workspace, !isWide && styles.workspaceStacked]}>
+            {/* Canvas & Playback Column */}
+            <View style={[styles.stageCol, !isWide && styles.stageColStacked]}>
+              <View style={styles.stageCard}>
+                <MosaicStage
+                  ref={stageRef}
+                  mosaic={mosaic}
+                  settings={settings}
+                  originalUri={originalUri}
+                  isPlaying={isPlaying}
+                  scrubProgress={scrubProgress}
+                  onProgressChange={setProgress}
+                  onComplete={handleComplete}
+                  replayToken={replayToken}
+                />
+
+                {/* Subtle floating toast feedback */}
+                {toast && (
+                  <View style={styles.toast} pointerEvents="none">
+                    <Ionicons name="sparkles" size={13} color={THEME.accentCyan} />
+                    <Text style={styles.toastText}>{toast}</Text>
+                  </View>
+                )}
+
+                {/* Subtle hint when animation completes on web */}
+                {Platform.OS === 'web' && progress >= 0.99 && settings.interactive && (
+                  <View style={styles.canvasHint} pointerEvents="none">
+                    <Text style={styles.canvasHintText}>
+                      Move cursor over art to scatter letters
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Playback & Timeline Scrubber Bar */}
+              <View style={styles.playbackBar}>
+                <Pressable
+                  style={({ pressed }) => [styles.iconBtnPrimary, pressed && { opacity: 0.85 }]}
+                  onPress={handleTogglePlay}
+                >
+                  <Ionicons
+                    name={isPlaying ? 'pause' : progress >= 0.99 ? 'refresh' : 'play'}
+                    size={17}
+                    color="#FFFFFF"
+                  />
+                </Pressable>
+
+                <Pressable
+                  style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.8 }]}
+                  onPress={triggerReplay}
+                >
+                  <Ionicons name="play-skip-back" size={15} color={THEME.textSecondary} />
+                </Pressable>
+
+                <View style={styles.scrubberWrap}>
+                  <StudioSlider
+                    value={scrubProgress ?? progress}
+                    min={0}
+                    max={1}
+                    accentColor={THEME.accentCyan}
+                    onChange={(v) => {
+                      setIsPlaying(false);
+                      setScrubProgress(v);
+                      setProgress(v);
+                    }}
+                    onComplete={(v) => {
+                      setProgress(v);
+                    }}
+                  />
+                </View>
+
+                <Text style={styles.pctText}>{Math.round((scrubProgress ?? progress) * 100)}%</Text>
+
+                <Pressable
+                  style={[
+                    styles.compareBtn,
+                    settings.revealOriginal > 0.5 && styles.compareBtnActive,
+                  ]}
+                  onPress={() =>
+                    handleChangeSettings(
+                      { revealOriginal: settings.revealOriginal > 0.5 ? 0 : 0.88 },
+                      false
+                    )
+                  }
+                >
+                  <Ionicons
+                    name={settings.revealOriginal > 0.5 ? 'eye' : 'eye-outline'}
+                    size={14}
+                    color={settings.revealOriginal > 0.5 ? THEME.accentCyan : THEME.textSecondary}
+                  />
+                  {isWide && (
+                    <Text
+                      style={[
+                        styles.compareText,
+                        settings.revealOriginal > 0.5 && { color: THEME.accentCyan },
+                      ]}
+                    >
+                      Original
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Studio Inspector Panel */}
+            <View style={[styles.panel, !isWide && styles.panelStacked]}>
+              <ControlPanel
+                settings={settings}
+                activeSampleId={source.isSample ? source.sampleId : undefined}
+                isUploading={isUploading}
+                onUploadPress={handleUploadPress}
+                onSelectSample={handleSelectSample}
+                onChangeSettings={handleChangeSettings}
+                onExport={Platform.OS === 'web' ? handleExport : undefined}
+                cellCount={mosaic.cells.length}
+                compact={!isWide}
+              />
+            </View>
           </View>
-        </View>
-      </SafeAreaView>
-    </DropZone>
+        </SafeAreaView>
+      </DropZone>
+      {showSplash && <SplashScreen onFinish={handleSplashFinish} />}
+    </View>
   );
 }
 
@@ -360,6 +375,10 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: THEME.bg,
+  },
   safeArea: {
     flex: 1,
     backgroundColor: THEME.bg,
